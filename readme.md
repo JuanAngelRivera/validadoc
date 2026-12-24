@@ -1,0 +1,12 @@
+* 1. Definición del funcionamiento
+- Las decisiones quedan así:
+- Elemento	Decisión
+- Tipo de Machine Learning	Aprendizaje supervisado
+- Problema	Regresión
+- Variable objetivo	Precio por página (MXN)
+- Características	CMYK y características visuales
+- Etiquetado	Manual por el personal
+- Categorías auxiliares	Blanco y negro / color
+- Almacenamiento	Archivos CSV locales
+- Modelo inicial	Random Forest Regressor
+- Interfaz prevista	Aplicación de escritorio en Python
