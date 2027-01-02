@@ -6,23 +6,36 @@ class FeatureExtractor:
 
     def extract(self, image, page):
         """
-        Extrae caracteristicas visuales y CMYK
-        de una pagina PDF.
+        Extrae características visuales y CMYK
+        de una página PDF.
         """
 
-        # Convertir RGB a CMYK
-        cmyk_image = image.convert("CMYK")
-
-        pixels = np.asarray(
-            cmyk_image,
+        # Convertir imagen a RGB y normalizar entre 0 y 1
+        rgb = np.asarray(
+            image.convert("RGB"),
             dtype=np.float32
         ) / 255.0
 
-        # Separar canales
-        c = pixels[:, :, 0]
-        m = pixels[:, :, 1]
-        y = pixels[:, :, 2]
-        k = pixels[:, :, 3]
+        # Separar canales RGB
+        r = rgb[:, :, 0]
+        g = rgb[:, :, 1]
+        b = rgb[:, :, 2]
+
+        # Calcular canal K (negro)
+        maximum_rgb = np.maximum(
+            np.maximum(r, g),
+            b
+        )
+
+        k = 1.0 - maximum_rgb
+
+        # Evitar divisiones entre cero
+        denominator = np.maximum(1.0 - k, 1e-8)
+
+        # Calcular canales CMY
+        c = np.clip((1.0 - r - k) / denominator, 0, 1)
+        m = np.clip((1.0 - g - k) / denominator, 0, 1)
+        y = np.clip((1.0 - b - k) / denominator, 0, 1)
 
         # Promedios CMYK
         c_avg = float(np.mean(c))
@@ -30,27 +43,27 @@ class FeatureExtractor:
         y_avg = float(np.mean(y))
         k_avg = float(np.mean(k))
 
-        # Convertir a RGB para analizar colores
-        rgb = np.asarray(
-            image,
+        # Análisis RGB
+        rgb_uint8 = np.asarray(
+            image.convert("RGB"),
             dtype=np.uint8
         )
 
-        maximum = rgb.max(axis=2)
-        minimum = rgb.min(axis=2)
+        maximum = rgb_uint8.max(axis=2)
+        minimum = rgb_uint8.min(axis=2)
 
-        brightness = rgb.mean(axis=2)
+        brightness = rgb_uint8.mean(axis=2)
 
-        # Pixeles con contenido no blanco
-        non_white = np.any(rgb < 245, axis=2)
+        # Píxeles con contenido no blanco
+        non_white = np.any(rgb_uint8 < 245, axis=2)
 
-        # Pixeles con presencia de color
+        # Píxeles con presencia de color
         color_pixels = (
             (maximum - minimum > 25) &
             (brightness < 245)
         )
 
-        # Pixeles oscuros y aproximadamente neutros
+        # Píxeles oscuros y aproximadamente neutros
         black_pixels = (
             (brightness < 180) &
             ((maximum - minimum) < 25)
